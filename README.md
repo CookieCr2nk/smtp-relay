@@ -29,6 +29,6 @@ Aktualisieren: `sudo scripts/update.sh`.
 
 - Ausgehend gilt nur auf Port 587 (Submission) mit TLS und Login. `OUTBOUND_RELAY_DOMAINS` legt fest, welche Absenderdomains dort erlaubt sind. Port 25 nimmt keinen Login an.
 - Die SASL-Realm-Zuordnung (`saslpasswd2 -u`) muss auf dem Server mit einem Test-Login geprüft werden.
-- rspamd wird aus dem Debian-Archiv (`apt install rspamd`) installiert. Ob Debian 13 das Paket führt, konnte nicht geprüft werden. Vor dem ersten Lauf `apt-cache policy rspamd` auf dem Server prüfen. Falls das Paket fehlt, auf das offizielle rspamd-Repo umstellen.
+- rspamd kommt aus dem offiziellen Repo (`rspamd.com/apt-stable`), das `install.sh` einrichtet. Die Angaben dazu stammen aus der rspamd-Dokumentation, konnten aus dieser Umgebung aber nicht selbst geprüft werden. Bei einem Fehler beim Repo-Setup zuerst die Quelle prüfen.
 - Postfix und rspamd sind lokal nicht installiert. `postfix check` und `rspamadm configtest` sind deshalb nicht gelaufen.
 - Milter-Socket ist der Standard von rspamd (127.0.0.1:11332). Nicht geändert.

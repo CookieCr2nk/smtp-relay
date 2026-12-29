@@ -11,7 +11,20 @@ set -a; . "$ENV_FILE"; set +a
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq postfix sasl2-bin libsasl2-modules swaks rspamd
+apt-get install -y -qq postfix sasl2-bin libsasl2-modules swaks curl gnupg
+
+# rspamd aus dem offiziellen Repo (Debian-Paket wird vom Projekt nicht unterstützt)
+. /etc/os-release
+RSPAMD_LIST="deb [signed-by=/etc/apt/keyrings/rspamd.gpg] http://rspamd.com/apt-stable/ $VERSION_CODENAME main"
+install -d -m 0755 /etc/apt/keyrings
+if [ ! -s /etc/apt/keyrings/rspamd.gpg ]; then
+  curl -fsSL https://rspamd.com/apt-stable/gpg.key | gpg --dearmor > /etc/apt/keyrings/rspamd.gpg
+fi
+if [ "$(cat /etc/apt/sources.list.d/rspamd.list 2>/dev/null)" != "$RSPAMD_LIST" ]; then
+  echo "$RSPAMD_LIST" > /etc/apt/sources.list.d/rspamd.list
+  apt-get update -qq
+fi
+apt-get install -y -qq --no-install-recommends rspamd
 
 B="$ROOT/build"
 install -m 0644 "$B/postfix/main.cf" /etc/postfix/main.cf
