@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Installiert oder aktualisiert Postfix und rspamd auf Debian 13. Idempotent.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ENV_FILE="${1:-$ROOT/config/setup.env}"
+"$ROOT/scripts/render.sh" "$ENV_FILE"
+
+[ "$(id -u)" -eq 0 ] || { echo "Als root ausführen" >&2; exit 1; }
+set -a; . "$ENV_FILE"; set +a
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq
+apt-get install -y -qq postfix sasl2-bin libsasl2-modules swaks rspamd
+
+B="$ROOT/build"
+install -m 0644 "$B/postfix/main.cf" /etc/postfix/main.cf
+install -m 0644 "$B/postfix/transport" /etc/postfix/transport
+postmap /etc/postfix/transport
+
+install -m 0644 "$B/rspamd/local.d/actions.conf" /etc/rspamd/local.d/actions.conf
+
+if [ "$OUTBOUND_ENABLE" = "yes" ]; then
+  # Submission (587) nur mit TLS und Login
+  postconf -M "submission/inet=submission inet n - y - - smtpd"
+  postconf -P "submission/inet/smtpd_tls_security_level=encrypt"
+  postconf -P "submission/inet/smtpd_sasl_auth_enable=yes"
+  postconf -P "submission/inet/smtpd_recipient_restrictions=permit_sasl_authenticated,reject"
+  postconf -P "submission/inet/milter_macro_daemon_name=ORIGINATING"
+
+  # OUTBOUND_SASL_USERS="user:passwort,user2:passwort2"
+  IFS=',' read -ra PAIRS <<< "$OUTBOUND_SASL_USERS"
+  for pair in "${PAIRS[@]}"; do
+    [ -n "$pair" ] || continue
+    u="${pair%%:*}"; p="${pair#*:}"
+    echo "$p" | saslpasswd2 -p -c -u "$RELAY_HOSTNAME" "$u"
+  done
+fi
+
+postfix check
+systemctl enable --now rspamd postfix
+systemctl reload rspamd postfix
+echo "Installation abgeschlossen."

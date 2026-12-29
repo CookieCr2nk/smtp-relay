@@ -1,0 +1,39 @@
+# Vorlage, gerendert von scripts/render.sh. Nicht von Hand auf dem Server ändern.
+compatibility_level = 3.6
+smtpd_banner = $myhostname ESMTP
+biff = no
+append_dot_mydomain = no
+readme_directory = no
+
+myhostname = ${RELAY_HOSTNAME}
+myorigin = $myhostname
+mydestination =
+relay_domains = ${RELAY_DOMAINS_LIST}
+transport_maps = hash:/etc/postfix/transport
+mynetworks = ${TRUSTED_NETWORKS}
+inet_interfaces = all
+inet_protocols = all
+
+message_size_limit = ${MESSAGE_SIZE_LIMIT}
+smtpd_client_connection_rate_limit = ${RATE_LIMIT_PER_CLIENT}
+anvil_rate_time_unit = 60s
+
+smtpd_tls_cert_file = ${TLS_CERT_FILE}
+smtpd_tls_key_file = ${TLS_KEY_FILE}
+smtpd_tls_security_level = may
+smtpd_tls_protocols = >=TLSv1.2
+smtp_tls_security_level = ${UPSTREAM_TLS}
+smtp_tls_protocols = >=TLSv1.2
+
+smtpd_milters = ${RSPAMD_MILTER_SOCKET}
+non_smtpd_milters = ${RSPAMD_MILTER_SOCKET}
+milter_default_action = accept
+milter_protocol = 6
+
+smtpd_sasl_auth_enable = ${SASL_ENABLE}
+smtpd_sasl_type = cyrus
+smtpd_sasl_path = smtpd
+smtpd_sasl_security_options = noanonymous
+
+smtpd_recipient_restrictions = permit_mynetworks${SASL_RESTRICTION}, reject_unauth_destination
+smtpd_relay_restrictions = permit_mynetworks${SASL_RESTRICTION}, reject_unauth_destination
