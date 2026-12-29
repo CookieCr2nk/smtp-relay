@@ -30,10 +30,11 @@ non_smtpd_milters = ${RSPAMD_MILTER_SOCKET}
 milter_default_action = accept
 milter_protocol = 6
 
-smtpd_sasl_auth_enable = ${SASL_ENABLE}
+# SASL nur auf Submission (587), siehe install.sh
+smtpd_sasl_auth_enable = no
 smtpd_sasl_type = cyrus
 smtpd_sasl_path = smtpd
 smtpd_sasl_security_options = noanonymous
 
-smtpd_recipient_restrictions = permit_mynetworks${SASL_RESTRICTION}, reject_unauth_destination
-smtpd_relay_restrictions = permit_mynetworks${SASL_RESTRICTION}, reject_unauth_destination
+smtpd_recipient_restrictions = permit_mynetworks, reject_unauth_destination
+smtpd_relay_restrictions = permit_mynetworks, reject_unauth_destination

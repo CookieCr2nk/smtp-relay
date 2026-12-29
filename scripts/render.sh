@@ -21,13 +21,10 @@ case "$OUTBOUND_ENABLE" in yes|no) ;; *) echo "OUTBOUND_ENABLE muss yes oder no 
 # Abgeleitete Werte
 RELAY_DOMAINS_LIST="$(echo "$RELAY_DOMAINS" | tr ',' ' ' | xargs)"
 if [ "$OUTBOUND_ENABLE" = "yes" ]; then
-  SASL_ENABLE=yes
-  SASL_RESTRICTION=", permit_sasl_authenticated"
-else
-  SASL_ENABLE=no
-  SASL_RESTRICTION=""
+  [ -n "${OUTBOUND_RELAY_DOMAINS:-}" ] || { echo "OUTBOUND_RELAY_DOMAINS ist leer, aber OUTBOUND_ENABLE=yes" >&2; exit 1; }
+  [ -n "${OUTBOUND_SASL_USERS:-}" ] || { echo "OUTBOUND_SASL_USERS ist leer, aber OUTBOUND_ENABLE=yes" >&2; exit 1; }
 fi
-export RELAY_DOMAINS_LIST SASL_ENABLE SASL_RESTRICTION
+export RELAY_DOMAINS_LIST
 
 OUT="$ROOT/build"
 rm -rf "$OUT"
@@ -42,7 +39,7 @@ render_file() {
   done
   printf '%s\n' "$content" > "$dst"
 }
-TEMPLATE_VARS="RELAY_HOSTNAME RELAY_DOMAINS_LIST TRUSTED_NETWORKS MESSAGE_SIZE_LIMIT RATE_LIMIT_PER_CLIENT TLS_CERT_FILE TLS_KEY_FILE UPSTREAM_TLS RSPAMD_MILTER_SOCKET SASL_ENABLE SASL_RESTRICTION SPAM_REJECT_SCORE SPAM_ADD_HEADER_SCORE SPAM_GREYLIST_SCORE"
+TEMPLATE_VARS="RELAY_HOSTNAME RELAY_DOMAINS_LIST TRUSTED_NETWORKS MESSAGE_SIZE_LIMIT RATE_LIMIT_PER_CLIENT TLS_CERT_FILE TLS_KEY_FILE UPSTREAM_TLS RSPAMD_MILTER_SOCKET SPAM_REJECT_SCORE SPAM_ADD_HEADER_SCORE SPAM_GREYLIST_SCORE"
 render_file "$ROOT/templates/postfix/main.cf.tmpl" "$OUT/postfix/main.cf"
 render_file "$ROOT/templates/rspamd/local.d/actions.conf.tmpl" "$OUT/rspamd/local.d/actions.conf"
 
@@ -51,5 +48,13 @@ render_file "$ROOT/templates/rspamd/local.d/actions.conf.tmpl" "$OUT/rspamd/loca
 for d in $RELAY_DOMAINS_LIST; do
   echo "$d smtp:[$UPSTREAM_HOST]:$UPSTREAM_PORT" >> "$OUT/postfix/transport"
 done
+
+# Absenderdomains für den ausgehenden Versand (nur Submission, nur mit Login)
+: > "$OUT/postfix/outbound_senders"
+if [ "$OUTBOUND_ENABLE" = "yes" ]; then
+  for d in $(echo "$OUTBOUND_RELAY_DOMAINS" | tr ',' ' '); do
+    echo "$d OK" >> "$OUT/postfix/outbound_senders"
+  done
+fi
 
 echo "Gerendert nach $OUT"

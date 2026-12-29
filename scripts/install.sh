@@ -21,11 +21,15 @@ postmap /etc/postfix/transport
 install -m 0644 "$B/rspamd/local.d/actions.conf" /etc/rspamd/local.d/actions.conf
 
 if [ "$OUTBOUND_ENABLE" = "yes" ]; then
-  # Submission (587) nur mit TLS und Login
+  # Submission (587) nur mit TLS und Login. Absender müssen in OUTBOUND_RELAY_DOMAINS liegen.
+  install -m 0644 "$B/postfix/outbound_senders" /etc/postfix/outbound_senders
+  postmap /etc/postfix/outbound_senders
   postconf -M "submission/inet=submission inet n - y - - smtpd"
+  postconf -P "submission/inet/syslog_name=postfix/submission"
   postconf -P "submission/inet/smtpd_tls_security_level=encrypt"
   postconf -P "submission/inet/smtpd_sasl_auth_enable=yes"
   postconf -P "submission/inet/smtpd_recipient_restrictions=permit_sasl_authenticated,reject"
+  postconf -P "submission/inet/smtpd_sender_restrictions=check_sender_access hash:/etc/postfix/outbound_senders, reject"
   postconf -P "submission/inet/milter_macro_daemon_name=ORIGINATING"
 
   # OUTBOUND_SASL_USERS="user:passwort,user2:passwort2"

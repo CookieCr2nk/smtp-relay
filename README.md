@@ -27,7 +27,8 @@ Aktualisieren: `sudo scripts/update.sh`.
 
 ## Offene Punkte
 
-- `OUTBOUND_RELAY_DOMAINS` ist noch nicht ausgewertet. Der Versand ist für alle SASL-Benutzer offen, sobald `OUTBOUND_ENABLE=yes`.
+- Ausgehend gilt nur auf Port 587 (Submission) mit TLS und Login. `OUTBOUND_RELAY_DOMAINS` legt fest, welche Absenderdomains dort erlaubt sind. Port 25 nimmt keinen Login an.
 - Die SASL-Realm-Zuordnung (`saslpasswd2 -u`) muss auf dem Server mit einem Test-Login geprüft werden.
-- rspamd wird aus den Debian-Paketen installiert. Ob die Version aus dem offiziellen rspamd-Repo besser ist, ist nicht geprüft.
+- rspamd wird aus dem Debian-Archiv (`apt install rspamd`) installiert. Ob Debian 13 das Paket führt, konnte nicht geprüft werden. Vor dem ersten Lauf `apt-cache policy rspamd` auf dem Server prüfen. Falls das Paket fehlt, auf das offizielle rspamd-Repo umstellen.
+- Postfix und rspamd sind lokal nicht installiert. `postfix check` und `rspamadm configtest` sind deshalb nicht gelaufen.
 - Milter-Socket ist der Standard von rspamd (127.0.0.1:11332). Nicht geändert.
