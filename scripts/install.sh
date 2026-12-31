@@ -21,6 +21,12 @@ apt-get update -qq
 apt-get install -y -qq postfix sasl2-bin libsasl2-modules swaks curl gnupg
 if [ "$LE_ENABLE" = "yes" ]; then
   apt-get install -y -qq certbot
+  # Ältere 4.0.0-Pakete speichern das Profil bei der Erneuerung nicht. Mindestversion prüfen.
+  CERTBOT_VER="$(dpkg-query -W -f='${Version}' certbot)"
+  dpkg --compare-versions "$CERTBOT_VER" ge "4.0.0-2+deb13u1" || {
+    echo "certbot $CERTBOT_VER ist zu alt für kurzlebige Zertifikate. Mindestens 4.0.0-2+deb13u1 nötig (apt-get upgrade)." >&2
+    exit 1
+  }
   # Nach jeder Erneuerung Postfix und rspamd neu laden, damit das neue Zertifikat greift
   install -d -m 0755 /etc/letsencrypt/renewal-hooks/deploy
   printf '#!/bin/sh\nsystemctl reload postfix rspamd\n' > /etc/letsencrypt/renewal-hooks/deploy/smtp-relay.sh

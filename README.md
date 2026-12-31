@@ -37,7 +37,7 @@ Aktualisieren: `sudo scripts/update.sh`.
 
 Voraussetzungen: frischer Debian-13-Server, Root-Zugriff, DNS-Name für das Gateway, Port 80 frei für die Zertifikatsausstellung. Mit `LE_ENABLE=yes` holt `install.sh` das Zertifikat über `scripts/cert.sh` selbst. Mit `LE_ENABLE=no` müssen die Dateien unter `TLS_CERT_FILE`/`TLS_KEY_FILE` schon liegen.
 
-Zertifikate: certbot erneuert über seinen Timer. Der Deploy-Hook unter `/etc/letsencrypt/renewal-hooks/deploy/smtp-relay.sh` lädt Postfix und rspamd nach jeder Erneuerung neu. Das Kurzlebig-Profil übergibst du über `LE_CERTBOT_ARGS`, sobald die Option geprüft ist. Ungeprüft: der Flag-Name, ob das Profil auf dem Server ohne Freischaltung verfügbar ist, und ob die certbot-Version aus Debian 13 es bei der Erneuerung behält.
+Zertifikate: certbot erneuert über seinen Timer. Der Deploy-Hook unter `/etc/letsencrypt/renewal-hooks/deploy/smtp-relay.sh` lädt Postfix und rspamd nach jeder Erneuerung neu. Ausgestellt wird im kurzlebigen Profil (`--required-profile shortlived`). `install.sh` bricht ab, wenn certbot älter als 4.0.0-2+deb13u1 ist, weil ältere Pakete das Profil bei der Erneuerung verlieren. Ungeprüft: ob die Option und das Profil auf dem Server ohne Freischaltung funktionieren, und wie oft der certbot-Timer läuft. Vor dem Produktivbetrieb `certbot renew --dry-run` ausführen.
 
 ```
 scp config/setup.env root@neuer-server:/root/setup.env   # oder Datei von Hand anlegen

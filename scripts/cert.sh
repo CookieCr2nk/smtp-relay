@@ -8,7 +8,8 @@ set -a; . "$ENV_FILE"; set +a
 [ "$(id -u)" -eq 0 ] || { echo "Als root ausführen" >&2; exit 1; }
 [ -n "${LE_EMAIL:-}" ] || { echo "LE_EMAIL fehlt" >&2; exit 1; }
 
-# LE_CERTBOT_ARGS bewusst ohne Anführungszeichen, damit die Optionen getrennt übergeben werden
+# Kurzlebiges Profil ist Pflicht: --required-profile lässt die Ausstellung scheitern, statt still auf das Standardprofil zu fallen.
+# LE_CERTBOT_ARGS bewusst ohne Anführungszeichen, damit die Optionen getrennt übergeben werden.
 certbot certonly --standalone --non-interactive --agree-tos \
-  -m "$LE_EMAIL" -d "$RELAY_HOSTNAME" ${LE_CERTBOT_ARGS:-}
+  -m "$LE_EMAIL" -d "$RELAY_HOSTNAME" --required-profile shortlived ${LE_CERTBOT_ARGS:-}
 systemctl is-enabled certbot.timer >/dev/null 2>&1 && echo "Erneuerung: certbot.timer aktiv" || echo "WARNUNG: certbot.timer nicht aktiv, Erneuerung prüfen"
