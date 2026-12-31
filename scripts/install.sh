@@ -9,14 +9,29 @@ ENV_FILE="${1:-$ROOT/config/setup.env}"
 [ "$(id -u)" -eq 0 ] || { echo "Als root ausführen" >&2; exit 1; }
 set -a; . "$ENV_FILE"; set +a
 
-# Postfix startet nicht ohne Zertifikate, deshalb vorher prüfen
-for f in "$TLS_CERT_FILE" "$TLS_KEY_FILE"; do
-  [ -r "$f" ] || { echo "Zertifikat fehlt oder nicht lesbar: $f (zuerst anlegen, z. B. certbot)" >&2; exit 1; }
-done
+# Ohne LE_ENABLE müssen die Zertifikatsdateien schon liegen (Postfix startet sonst nicht)
+if [ "$LE_ENABLE" != "yes" ]; then
+  for f in "$TLS_CERT_FILE" "$TLS_KEY_FILE"; do
+    [ -r "$f" ] || { echo "Zertifikat fehlt oder nicht lesbar: $f (LE_ENABLE=yes setzen oder anlegen)" >&2; exit 1; }
+  done
+fi
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq postfix sasl2-bin libsasl2-modules swaks curl gnupg
+if [ "$LE_ENABLE" = "yes" ]; then
+  apt-get install -y -qq certbot
+  # Nach jeder Erneuerung Postfix und rspamd neu laden, damit das neue Zertifikat greift
+  install -d -m 0755 /etc/letsencrypt/renewal-hooks/deploy
+  printf '#!/bin/sh\nsystemctl reload postfix rspamd\n' > /etc/letsencrypt/renewal-hooks/deploy/smtp-relay.sh
+  chmod 0755 /etc/letsencrypt/renewal-hooks/deploy/smtp-relay.sh
+  if [ ! -r "$TLS_CERT_FILE" ]; then
+    "$ROOT/scripts/cert.sh" "$ENV_FILE"
+  fi
+  for f in "$TLS_CERT_FILE" "$TLS_KEY_FILE"; do
+    [ -r "$f" ] || { echo "Zertifikat fehlt nach certbot: $f" >&2; exit 1; }
+  done
+fi
 
 # rspamd aus dem offiziellen Repo (Debian-Paket wird vom Projekt nicht unterstützt)
 . /etc/os-release
