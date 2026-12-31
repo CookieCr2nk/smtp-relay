@@ -32,3 +32,36 @@ Aktualisieren: `sudo scripts/update.sh`.
 - rspamd kommt aus dem offiziellen Repo (`rspamd.com/apt-stable`), das `install.sh` einrichtet. Die Angaben dazu stammen aus der rspamd-Dokumentation, konnten aus dieser Umgebung aber nicht selbst geprüft werden. Bei einem Fehler beim Repo-Setup zuerst die Quelle prüfen.
 - Postfix und rspamd sind lokal nicht installiert. `postfix check` und `rspamadm configtest` sind deshalb nicht gelaufen.
 - Milter-Socket ist der Standard von rspamd (127.0.0.1:11332). Nicht geändert.
+
+## Neuer Server in einem Schritt
+
+Voraussetzungen: frischer Debian-13-Server, Root-Zugriff, DNS-Name für das Gateway, Zertifikat unter `TLS_CERT_FILE`/`TLS_KEY_FILE` (bei Let's Encrypt zuerst `certbot certonly --standalone -d <RELAY_HOSTNAME>` ausführen, Port 80 muss frei sein).
+
+```
+scp config/setup.env root@neuer-server:/root/setup.env   # oder Datei von Hand anlegen
+ssh root@neuer-server
+curl -fsSLO https://raw.githubusercontent.com/CookieCr2nk/smtp-relay/<branch>/scripts/bootstrap.sh
+bash bootstrap.sh /root/setup.env
+```
+
+`bootstrap.sh` prüft Debian 13 und Root, klont das Repo nach `/opt/smtp-relay`, legt `setup.env` mit Modus 0600 ab und ruft `install.sh` auf. Erneut ausführbar.
+
+## Relay wechseln
+
+Das Gateway ist austauschbar, weil alle Werte in `setup.env` stehen. Ablauf:
+
+1. Neuen Server nach obiger Anleitung aufsetzen und mit Testmail prüfen (`scripts/test-mail.sh`). Mit der IP des neuen Servers testen, bevor DNS geändert wird.
+2. Auf dem alten Server die Warteschlange leeren: `postqueue -p` zeigt Mails, `postqueue -f` versucht sie erneut zuzustellen. Bleiben Mails hängen, den alten Server laufen lassen, bis die Queue leer ist.
+3. MX-Eintrag der Domain auf den neuen Server umstellen. Vorher TTL senken, damit die Umstellung schnell wirkt.
+4. Nach der Umstellung den alten Server stoppen oder abbauen.
+
+Soll nur der Ziel-Mailserver wechseln, reicht es, `UPSTREAM_HOST` in `setup.env` zu ändern und `sudo scripts/install.sh` auszuführen. Das Gateway selbst bleibt gleich.
+
+## Was nicht im Git liegt
+
+Diese Dinge müssen beim Umzug separat gesichert und übertragen werden:
+
+- `config/setup.env`: enthält SASL-Passwörter, nur verschlüsselt übertragen, Modus 0600.
+- SASL-Benutzerdatenbank `/etc/sasldb2`, wenn `OUTBOUND_ENABLE=yes`. Alternativ `OUTBOUND_SASL_USERS` in `setup.env` pflegen, dann legt `install.sh` die Benutzer neu an.
+- Zertifikate unter `TLS_CERT_FILE` und `TLS_KEY_FILE`. Bei Let's Encrypt kann der neue Server selbst neue ausstellen.
+- Die Warteschlange `/var/spool/postfix`. Sie bleibt auf dem alten Server, siehe Schritt 2.

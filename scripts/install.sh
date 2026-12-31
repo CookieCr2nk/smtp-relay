@@ -9,6 +9,11 @@ ENV_FILE="${1:-$ROOT/config/setup.env}"
 [ "$(id -u)" -eq 0 ] || { echo "Als root ausführen" >&2; exit 1; }
 set -a; . "$ENV_FILE"; set +a
 
+# Postfix startet nicht ohne Zertifikate, deshalb vorher prüfen
+for f in "$TLS_CERT_FILE" "$TLS_KEY_FILE"; do
+  [ -r "$f" ] || { echo "Zertifikat fehlt oder nicht lesbar: $f (zuerst anlegen, z. B. certbot)" >&2; exit 1; }
+done
+
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq postfix sasl2-bin libsasl2-modules swaks curl gnupg
